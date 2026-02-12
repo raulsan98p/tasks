@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TaskMaster Pro | Gestor de Tareas</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Barra lateral -->
+    <aside class="sidebar">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+            </svg>
+            <span>TaskMaster</span>
+        </div>
+        <nav>
+            <ul id="sidebarListContainer"></ul>
+        </nav>
+        <button class="new-list-btn">
+            <span>+</span> Nueva Lista
+        </button>
+    </aside>
+
+    <!-- Contenedor principal -->
+    <main class="main-content">
+        <header class="header">
+            <div class="menu-icon">☰</div>
+            <h1 class="page-title">Bienvenido</h1>
+            <div class="header-actions">
+                <button class="btn-icon search-toggle">🔍</button>
+                <button class="btn-icon settings-icon">⚙️</button>
+            </div>
+        </header>
+
+        <div class="search-bar">
+            <input type="text" placeholder="Buscar tarea..." />
+            <button class="add-task-btn">
+                <span>+</span>
+            </button>
+        </div>
+
+        <div class="tasks-container">
+            <div class="tasks-header">
+                <h2 id="tasksTitle">Tus Tareas</h2>
+                <div class="tasks-stats">
+                    <span class="stat-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <polyline points="12 6 12 12 16 14"></polyline>
+                        </svg>
+                        <span id="pendingCount">0</span> Pendientes
+                    </span>
+                    <span class="stat-item">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        <span id="completedCount">0</span> Completadas
+                    </span>
+                </div>
+            </div>
+            <ul class="task-list" id="taskList"></ul>
+        </div>
+    </main>
+
+    <!-- Modal: Nueva Lista -->
+    <div class="modal" id="newListModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✨ Crear Nueva Lista</h3>
+                <button class="modal-close" id="closeNewListModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label for="listNameInput">Nombre de la lista</label>
+                    <input type="text" id="listNameInput" placeholder="Ej: Proyectos personales..." maxlength="30" autocomplete="off" />
+                    <div class="input-hint">Máximo 30 caracteres</div>
+                </div>
+                <div class="toggle-container">
+                    <label class="toggle-label">
+                        <span>¿Esta lista tendrá sublistas?</span>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="hasSublistsCheckbox" class="toggle-input">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelBtn" class="btn-secondary">Cancelar</button>
+                <button id="createBtn" class="btn-primary">Crear Lista</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Nueva Tarea -->
+    <div class="modal" id="newTaskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>📝 Agregar Nueva Tarea</h3>
+                <button class="modal-close" id="closeNewTaskModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label for="taskNameInput">Descripción de la tarea</label>
+                    <input type="text" id="taskNameInput" placeholder="¿Qué necesitas hacer?" maxlength="100" autocomplete="off" />
+                </div>
+                <div class="input-group date-group">
+                    <div class="date-field">
+                        <label class="input-label">Fecha de inicio (opcional)</label>
+                        <input type="date" id="taskStartDate" />
+                    </div>
+                    <div class="date-field">
+                        <label class="input-label">Fecha límite <span class="required">*</span></label>
+                        <input type="date" id="taskDueDate" required />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelTaskBtn" class="btn-secondary">Cancelar</button>
+                <button id="addTaskConfirmBtn" class="btn-primary">Agregar Tarea</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Tarea -->
+    <div class="modal" id="editTaskModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Editar Tarea</h3>
+                <button class="modal-close" id="closeEditTaskModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label for="editTaskInput">Editar descripción</label>
+                    <input type="text" id="editTaskInput" placeholder="Editar tarea..." maxlength="100" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelEditTaskBtn" class="btn-secondary">Cancelar</button>
+                <button id="saveEditTaskBtn" class="btn-primary">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Editar Lista -->
+    <div class="modal" id="editListModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>✏️ Editar Lista</h3>
+                <button class="modal-close" id="closeEditListModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <label for="editListInput">Nuevo nombre</label>
+                    <input type="text" id="editListInput" placeholder="Nombre de la lista..." maxlength="30" />
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelEditListBtn" class="btn-secondary">Cancelar</button>
+                <button id="saveEditListBtn" class="btn-primary">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Ajustes -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ Ajustes de la Aplicación</h3>
+                <button class="modal-close" id="closeSettingsModal">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-section">
+                    <label class="settings-label">🎨 Tema y Fondo</label>
+                    <div class="background-options" id="backgroundOptions"></div>
+                </div>
+                <div class="settings-section">
+                    <label class="settings-label">✍️ Fuente</label>
+                    <select id="fontSelect" class="font-select">
+                        <option value="'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI'">Inter (Predeterminada)</option>
+                        <option value="'Arial', sans-serif">Arial</option>
+                        <option value="'Georgia', serif">Georgia</option>
+                        <option value="'Courier New', monospace">Courier New</option>
+                        <option value="'Times New Roman', serif">Times New Roman</option>
+                        <option value="'Verdana', sans-serif">Verdana</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button id="cancelSettingsBtn" class="btn-secondary">Cancelar</button>
+                <button id="saveSettingsBtn" class="btn-primary">Aplicar Cambios</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Menú contextual para listas -->
+    <div class="context-menu" id="listContextMenu">
+        <div class="context-item" id="editListOption">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
+            </svg>
+            Editar
+        </div>
+        <div class="context-item danger" id="deleteListOption">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+            Eliminar
+        </div>
+    </div>
+
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="script.js"></script>
+</body>
+</html>
