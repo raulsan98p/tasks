@@ -19,6 +19,7 @@ const tasksTitle = document.getElementById('tasksTitle');
 const pendingCount = document.getElementById('pendingCount');
 const completedCount = document.getElementById('completedCount');
 const menuIcon = document.querySelector('.menu-icon');
+const sidebarOverlay = document.getElementById('sidebarOverlay');
 
 // Modales y botones
 const modal = document.getElementById('newListModal');
@@ -30,12 +31,16 @@ const closeNewListModal = document.getElementById('closeNewListModal');
 
 const newTaskModal = document.getElementById('newTaskModal');
 const taskNameInput = document.getElementById('taskNameInput');
+const taskType = document.getElementById('taskType');
+const dateFieldsContainer = document.getElementById('dateFieldsContainer');
 const cancelTaskBtn = document.getElementById('cancelTaskBtn');
 const addTaskConfirmBtn = document.getElementById('addTaskConfirmBtn');
 const closeNewTaskModal = document.getElementById('closeNewTaskModal');
 
 const editTaskModal = document.getElementById('editTaskModal');
 const editTaskInput = document.getElementById('editTaskInput');
+const editTaskType = document.getElementById('editTaskType');
+const editDateFieldsContainer = document.getElementById('editDateFieldsContainer');
 const cancelEditTaskBtn = document.getElementById('cancelEditTaskBtn');
 const saveEditTaskBtn = document.getElementById('saveEditTaskBtn');
 const closeEditTaskModal = document.getElementById('closeEditTaskModal');
@@ -54,7 +59,6 @@ const closeSettingsModal = document.getElementById('closeSettingsModal');
 const contextMenu = document.getElementById('listContextMenu');
 const editListOption = document.getElementById('editListOption');
 const deleteListOption = document.getElementById('deleteListOption');
-
 const backgroundOptions = document.getElementById('backgroundOptions');
 const fontSelect = document.getElementById('fontSelect');
 
@@ -67,22 +71,18 @@ async function apiRequest(url, options = {}) {
         headers: { 'Content-Type': 'application/json' },
         ...options
     };
-    
     try {
         const res = await fetch(url, config);
         let data;
         const contentType = res.headers.get('content-type');
-        
         if (contentType && contentType.includes('application/json')) {
             data = await res.json();
         } else {
             data = await res.text();
         }
-        
         if (!res.ok) {
             throw new Error(data.error || 'Error en la solicitud');
         }
-        
         return data;
     } catch (err) {
         console.error('Error en API request:', err);
@@ -97,11 +97,12 @@ async function loadLists() {
         lists = Array.isArray(response) ? response : [];
         renderSidebar(lists);
     } catch (err) {
-        Swal.fire({ 
-            icon: 'error', 
-            title: 'Error al cargar listas', 
+        Swal.fire({
+            icon: 'error',
+            title: 'Error al cargar listas',
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 }
@@ -109,7 +110,6 @@ async function loadLists() {
 // --- Cargar tareas de una lista específica ---
 async function loadTasks(listId) {
     if (!listId) return;
-    
     try {
         const tasks = await apiRequest(`${API_BASE}/tasks.php?list_id=${encodeURIComponent(listId)}`);
         renderTasks(tasks);
@@ -118,7 +118,8 @@ async function loadTasks(listId) {
             icon: 'error', 
             title: 'Error al cargar tareas', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 }
@@ -126,29 +127,24 @@ async function loadTasks(listId) {
 // --- Renderizar barra lateral ---
 function renderSidebar(listsToRender) {
     sidebarNav.innerHTML = '';
-    
     listsToRender.forEach(list => {
         const li = document.createElement('li');
         li.dataset.id = list.id;
         if (list.id === currentListId) li.classList.add('active');
         
-        // Nombre + flecha
         const nameSpan = document.createElement('span');
         nameSpan.textContent = list.name;
         li.appendChild(nameSpan);
         
-        // Flecha de expansión (solo si tiene sublistas)
         if (list.has_sublists) {
             const expandIcon = document.createElement('span');
             expandIcon.className = 'expand-icon';
             expandIcon.textContent = '▼';
             li.appendChild(expandIcon);
             
-            // Dropdown de sublistas
             const dropdown = document.createElement('div');
             dropdown.className = 'sublist-dropdown';
             
-            // Sublistas existentes
             if (list.sublists && list.sublists.length > 0) {
                 list.sublists.forEach(sub => {
                     const subItem = document.createElement('div');
@@ -163,7 +159,6 @@ function renderSidebar(listsToRender) {
                 });
             }
             
-            // Botón "+ Añadir sublista"
             const addBtn = document.createElement('div');
             addBtn.className = 'add-sublist-btn';
             addBtn.textContent = 'Añadir sublista';
@@ -175,18 +170,15 @@ function renderSidebar(listsToRender) {
             
             li.appendChild(dropdown);
             
-            // Toggle expand/collapse solo en nombre o flecha
             li.addEventListener('click', (e) => {
                 if (e.target === nameSpan || e.target === expandIcon) {
                     li.classList.toggle('expanded');
                 }
             });
         } else {
-            // Si no tiene sublistas, clic cambia de lista
             li.addEventListener('click', () => switchToList(list.id));
         }
         
-        // Menú contextual (⋮) — ¡siempre visible!
         const dots = document.createElement('span');
         dots.className = 'menu-dots';
         dots.textContent = '⋮';
@@ -198,7 +190,7 @@ function renderSidebar(listsToRender) {
         
         sidebarNav.appendChild(li);
     });
-    
+
     if (listsToRender.length === 0) {
         taskList.innerHTML = '<li style="text-align:center; padding:40px 20px; color:#fff; font-size:1.1rem;">No hay listas. Crea una nueva para empezar.</li>';
         mainHeader.textContent = 'TaskMaster Pro';
@@ -211,7 +203,7 @@ async function openAddSublistModal(parentId) {
     const { value: name } = await Swal.fire({
         title: '📝 Nombre de la sublista',
         input: 'text',
-        inputAttributes: { 
+        inputAttributes: {
             maxlength: 30,
             placeholder: 'Ej: Tareas importantes...'
         },
@@ -220,7 +212,8 @@ async function openAddSublistModal(parentId) {
         cancelButtonText: 'Cancelar',
         confirmButtonColor: '#10b981',
         cancelButtonColor: '#64748b',
-        reverseButtons: true
+        reverseButtons: true,
+        scrollbarPadding: false
     });
     
     if (name && name.trim()) {
@@ -236,20 +229,22 @@ async function openAddSublistModal(parentId) {
                 timer: 1500, 
                 showConfirmButton: false,
                 toast: true,
-                position: 'top-end'
+                position: 'top-end',
+                scrollbarPadding: false
             });
         } catch (err) {
             Swal.fire({ 
                 icon: 'error', 
                 title: 'Error al crear sublista', 
                 text: err.message,
-                confirmButtonColor: '#10b981'
+                confirmButtonColor: '#10b981',
+                scrollbarPadding: false
             });
         }
     }
 }
 
-// --- Mensaje inteligente por fechas ---
+// --- Mensaje inteligente por fechas con recordatorios ---
 function getTaskDateMessage(startDateStr, dueDateStr) {
     if (!dueDateStr) return '';
     
@@ -258,22 +253,56 @@ function getTaskDateMessage(startDateStr, dueDateStr) {
     const due = new Date(dueDateStr);
     const diffDue = due - now;
     const daysUntilDue = Math.ceil(diffDue / (1000 * 60 * 60 * 24));
-    
+    const hoursUntilDue = Math.ceil(diffDue / (1000 * 60 * 60));
+
     // Aún no empieza
     if (start && start > now) {
         const daysUntilStart = Math.ceil((start - now) / (1000 * 60 * 60 * 24));
         return `⏳ Faltan ${daysUntilStart} día${daysUntilStart !== 1 ? 's' : ''}`;
     }
-    
-    // En progreso
-    if (daysUntilDue > 0) {
-        return `📅 ${daysUntilDue} día${daysUntilDue !== 1 ? 's' : ''} restante${daysUntilDue !== 1 ? 's' : ''}`;
+
+    // Hoy vence
+    if (daysUntilDue === 0) {
+        const hours = hoursUntilDue;
+        if (hours <= 2) {
+            return '🚨 ¡Vence en menos de 2 horas!';
+        } else if (hours <= 6) {
+            return '⚠️ ¡Vence hoy en menos de 6 horas!';
+        } else {
+            return '❗ Vence hoy';
+        }
     }
-    
+
+    // Mañana vence
+    if (daysUntilDue === 1) {
+        return '⏰ Vence mañana';
+    }
+
+    // Esta semana
+    if (daysUntilDue <= 7) {
+        return `📅 Vence en ${daysUntilDue} día${daysUntilDue !== 1 ? 's' : ''}`;
+    }
+
+    // Más de una semana
+    if (daysUntilDue <= 30) {
+        const weeks = Math.ceil(daysUntilDue / 7);
+        return `📆 Vence en ${weeks} seman${weeks !== 1 ? 'as' : 'a'}`;
+    }
+
     // Vencida
-    const daysOverdue = Math.abs(daysUntilDue);
-    if (daysOverdue === 0) return '❗ Vence hoy';
-    return `❗ Vencida hace ${daysOverdue} día${daysOverdue !== 1 ? 's' : ''}`;
+    if (daysUntilDue < 0) {
+        const daysOverdue = Math.abs(daysUntilDue);
+        if (daysOverdue === 1) {
+            return '❌ Vencida ayer';
+        } else if (daysOverdue <= 7) {
+            return `❌ Vencida hace ${daysOverdue} día${daysOverdue !== 1 ? 's' : ''}`;
+        } else {
+            const weeks = Math.ceil(daysOverdue / 7);
+            return `❌ Vencida hace ${weeks} seman${weeks !== 1 ? 'as' : 'a'}`;
+        }
+    }
+
+    return '';
 }
 
 // --- Renderizar tareas ---
@@ -281,21 +310,19 @@ function renderTasks(tasks) {
     const query = searchInput.value.toLowerCase().trim();
     let tasksToShow = tasks.filter(task => !query || task.text.toLowerCase().includes(query));
     
-    // Actualizar estadísticas
     const pending = tasksToShow.filter(t => !t.completed).length;
     const completed = tasksToShow.filter(t => t.completed).length;
     pendingCount.textContent = pending;
     completedCount.textContent = completed;
-    
-    // Ordenar por fecha de vencimiento (más próximas primero)
+
     tasksToShow.sort((a, b) => {
         if (!a.due_date) return 1;
         if (!b.due_date) return -1;
         return new Date(a.due_date) - new Date(b.due_date);
     });
-    
+
     taskList.innerHTML = '';
-    
+
     if (tasksToShow.length === 0) {
         taskList.innerHTML = `
             <li style="text-align:center; padding:40px 20px; color:#94a3b8; font-size:1.1rem;">
@@ -316,43 +343,72 @@ function renderTasks(tasks) {
             checkbox.className = 'task-checkbox' + (task.completed ? ' checked' : '');
             checkbox.addEventListener('click', (e) => {
                 e.stopPropagation();
-                const currentlyChecked = checkbox.classList.contains('checked');
-                toggleComplete(task.id, !currentlyChecked);
+                toggleComplete(task.id, !checkbox.classList.contains('checked'));
             });
             
             const textSpan = document.createElement('span');
             textSpan.textContent = task.text;
             
+            // Fecha info para tareas
             const dateInfo = document.createElement('span');
             dateInfo.className = 'date-info';
-            dateInfo.textContent = getTaskDateMessage(task.start_date, task.due_date);
+            
+            if (task.type !== 'item') {
+                const dateMsg = getTaskDateMessage(task.start_date, task.due_date);
+                dateInfo.textContent = dateMsg;
+                
+                // Agregar clases según el tipo de mensaje
+                if (dateMsg.includes('🚨')) dateInfo.classList.add('urgent-2h');
+                else if (dateMsg.includes('⚠️')) dateInfo.classList.add('urgent-6h');
+                else if (dateMsg.includes('❗')) dateInfo.classList.add('due-today');
+                else if (dateMsg.includes('⏰')) dateInfo.classList.add('due-tomorrow');
+                else if (dateMsg.includes('📅')) dateInfo.classList.add('due-days');
+                else if (dateMsg.includes('📆')) dateInfo.classList.add('due-weeks');
+                else if (dateMsg.includes('❌')) dateInfo.classList.add('overdue');
+            }
+            
+            // Tipo de elemento
+            const typeBadge = document.createElement('span');
+            typeBadge.className = 'type-badge';
+            if (task.type === 'item') {
+                typeBadge.innerHTML = '<span class="badge-item">📦 ÍTEM</span>';
+            } else {
+                typeBadge.innerHTML = '<span class="badge-task">✅ TAREA</span>';
+            }
             
             const actionsDiv = document.createElement('div');
             actionsDiv.className = 'task-actions';
             
             const editBtn = document.createElement('button');
             editBtn.innerHTML = '✏️';
-            editBtn.title = 'Editar tarea';
+            editBtn.title = 'Editar elemento';
             editBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
-                openEditTaskModal(task.id, task.text);
+                openEditTaskModal(
+                    task.id,
+                    task.text,
+                    task.start_date,
+                    task.due_date,
+                    task.type || 'task'
+                );
             });
             
             const deleteBtn = document.createElement('button');
             deleteBtn.innerHTML = '🗑️';
-            deleteBtn.title = 'Eliminar tarea';
+            deleteBtn.title = 'Eliminar';
             deleteBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
                 Swal.fire({
-                    title: '¿Eliminar tarea?',
-                    text: "¡Esta acción no se puede deshacer!",
+                    title: '¿Eliminar?',
+                    text: `"${task.text}" será eliminado permanentemente.`,
                     icon: 'warning',
                     showCancelButton: true,
                     confirmButtonText: 'Sí, eliminar',
                     cancelButtonText: 'Cancelar',
                     reverseButtons: true,
                     confirmButtonColor: '#ef4444',
-                    cancelButtonColor: '#64748b'
+                    cancelButtonColor: '#64748b',
+                    scrollbarPadding: false
                 }).then((result) => {
                     if (result.isConfirmed) deleteTaskConfirmed(task.id);
                 });
@@ -363,7 +419,10 @@ function renderTasks(tasks) {
             
             li.appendChild(checkbox);
             li.appendChild(textSpan);
-            li.appendChild(dateInfo);
+            if (task.type !== 'item') {
+                li.appendChild(dateInfo);
+            }
+            li.appendChild(typeBadge);
             li.appendChild(actionsDiv);
             
             li.addEventListener('dragstart', handleDragStart);
@@ -379,13 +438,17 @@ function switchToList(listId) {
     currentListId = listId;
     renderSidebar(lists);
     loadTasks(listId);
-    
     const allLists = [...lists, ...lists.flatMap(l => l.sublists || [])];
     const list = allLists.find(l => l.id === listId);
-    
+
     if (list) {
         mainHeader.textContent = list.name;
         tasksTitle.textContent = list.name;
+    }
+    
+    // Cerrar sidebar en móvil
+    if (window.innerWidth <= 768) {
+        document.querySelector('.sidebar').classList.remove('active');
     }
 }
 
@@ -396,21 +459,16 @@ async function toggleComplete(taskId, completed) {
             method: 'PUT',
             body: JSON.stringify({ id: taskId, completed: completed ? 1 : 0 })
         });
-        
         const taskElement = document.querySelector(`.task-item[data-id="${taskId}"]`);
         if (taskElement) {
             taskElement.classList.toggle('completed-task', completed);
             const checkbox = taskElement.querySelector('.task-checkbox');
             checkbox.classList.toggle('checked', completed);
-            
-            // Efecto de animación
             taskElement.style.animation = 'none';
             setTimeout(() => {
                 taskElement.style.animation = 'pulse 0.5s ease';
             }, 10);
         }
-        
-        // Recargar tareas para actualizar estadísticas
         if (currentListId) {
             loadTasks(currentListId);
         }
@@ -419,7 +477,8 @@ async function toggleComplete(taskId, completed) {
             icon: 'error', 
             title: 'Error al actualizar tarea', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 }
@@ -429,28 +488,43 @@ async function deleteTaskConfirmed(taskId) {
     try {
         await apiRequest(`${API_BASE}/tasks.php?id=${taskId}`, { method: 'DELETE' });
         loadTasks(currentListId);
-        Swal.fire({ 
-            icon: 'success', 
-            title: '¡Tarea eliminada!', 
-            timer: 1200, 
+        Swal.fire({
+            icon: 'success',
+            title: '¡Elemento eliminado!',
+            timer: 1200,
             showConfirmButton: false,
             toast: true,
-            position: 'top-end'
+            position: 'top-end',
+            scrollbarPadding: false
         });
     } catch (err) {
-        Swal.fire({ 
-            icon: 'error', 
-            title: 'Error al eliminar tarea', 
+        Swal.fire({
+            icon: 'error',
+            title: 'Error al eliminar',
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 }
 
-// --- Abrir modal para editar tarea ---
-function openEditTaskModal(id, text) {
+// --- Abrir modal para editar elemento ---
+function openEditTaskModal(id, text, startDate = null, dueDate = null, type = 'task') {
     editingTaskId = id;
     editTaskInput.value = text;
+    editTaskType.value = type;
+
+    const isTask = type === 'task';
+    editDateFieldsContainer.style.display = isTask ? 'grid' : 'none';
+
+    if (isTask) {
+        editTaskStartDate.value = startDate ? startDate.split(' ')[0] : '';
+        editTaskDueDate.value = dueDate ? dueDate.split(' ')[0] : '';
+    } else {
+        editTaskStartDate.value = '';
+        editTaskDueDate.value = '';
+    }
+
     editTaskModal.style.display = 'flex';
     setTimeout(() => {
         editTaskInput.focus();
@@ -458,40 +532,73 @@ function openEditTaskModal(id, text) {
     }, 100);
 }
 
-// --- Guardar edición de tarea ---
+// --- Escuchar cambio de tipo en edición ---
+editTaskType.addEventListener('change', function () {
+    const isTask = this.value === 'task';
+    editDateFieldsContainer.style.display = isTask ? 'grid' : 'none';
+    if (!isTask) {
+        editTaskStartDate.value = '';
+        editTaskDueDate.value = '';
+    }
+});
+
+// --- Guardar edición de elemento ---
 saveEditTaskBtn.addEventListener('click', async () => {
     const newText = editTaskInput.value.trim();
+    const type = editTaskType.value;
+    
     if (!newText) {
-        Swal.fire({ 
-            icon: 'warning', 
-            title: 'Texto vacío', 
-            text: 'El texto de la tarea no puede estar vacío.',
-            confirmButtonColor: '#10b981'
+        Swal.fire({
+            icon: 'warning',
+            title: 'Texto vacío',
+            text: 'El texto no puede estar vacío.',
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         return;
     }
-    
+
+    const payload = { id: editingTaskId, text: newText, type };
+
+    if (type === 'task') {
+        const dueDate = editTaskDueDate.value;
+        if (!dueDate) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Fecha límite requerida',
+                text: 'Por favor, selecciona una fecha límite.',
+                confirmButtonColor: '#10b981',
+                scrollbarPadding: false
+            });
+            return;
+        }
+        payload.due_date = dueDate;
+        payload.start_date = editTaskStartDate.value || null;
+    }
+
     try {
         await apiRequest(`${API_BASE}/tasks.php`, {
             method: 'PUT',
-            body: JSON.stringify({ id: editingTaskId, text: newText })
+            body: JSON.stringify(payload)
         });
         loadTasks(currentListId);
         editTaskModal.style.display = 'none';
         Swal.fire({ 
             icon: 'success', 
-            title: '¡Tarea actualizada!', 
+            title: '¡Elemento actualizado!', 
             timer: 1500, 
             showConfirmButton: false,
             toast: true,
-            position: 'top-end'
+            position: 'top-end',
+            scrollbarPadding: false
         });
     } catch (err) {
         Swal.fire({ 
             icon: 'error', 
             title: 'Error al guardar', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 });
@@ -504,11 +611,9 @@ function handleDragStart() {
     draggedItem = this;
     setTimeout(() => this.classList.add('dragging'), 0);
 }
-
 function handleDragEnd() {
     this.classList.remove('dragging');
 }
-
 function getDragAfterElement(container, y) {
     const draggableElements = [...container.querySelectorAll('.task-item:not(.dragging)')];
     return draggableElements.reduce((closest, child) => {
@@ -518,98 +623,106 @@ function getDragAfterElement(container, y) {
         return closest;
     }, { offset: Number.NEGATIVE_INFINITY }).element;
 }
-
 taskList.addEventListener('dragover', e => {
     e.preventDefault();
     const afterElement = getDragAfterElement(taskList, e.clientY);
-    const indicator = document.querySelector('.drag-indicator');
-    if (indicator) indicator.remove();
-    
     if (afterElement == null) {
         taskList.appendChild(draggedItem);
     } else {
         taskList.insertBefore(draggedItem, afterElement);
     }
 });
-
 taskList.addEventListener('drop', e => {
     e.preventDefault();
     if (!draggedItem) return;
     draggedItem = null;
 });
 
-// --- Crear nueva tarea ---
+// --- Crear nuevo elemento ---
 addTaskBtn.addEventListener('click', () => {
     if (!currentListId) {
-        Swal.fire({ 
-            icon: 'info', 
-            title: 'Selecciona una lista', 
-            text: 'Primero crea o selecciona una lista para añadir tareas.',
-            confirmButtonColor: '#10b981'
+        Swal.fire({
+            icon: 'info',
+            title: 'Selecciona una lista',
+            text: 'Primero crea o selecciona una lista.',
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         return;
     }
-    
     taskNameInput.value = '';
+    taskType.value = 'item'; // 👈 por defecto ítem
     document.getElementById('taskStartDate').value = '';
     document.getElementById('taskDueDate').value = '';
+    dateFieldsContainer.style.display = 'none'; // 👈 ocultar fechas
     newTaskModal.style.display = 'flex';
     setTimeout(() => taskNameInput.focus(), 100);
 });
 
+taskType.addEventListener('change', function () {
+    const isTask = this.value === 'task';
+    dateFieldsContainer.style.display = isTask ? 'grid' : 'none';
+    if (!isTask) {
+        document.getElementById('taskStartDate').value = '';
+        document.getElementById('taskDueDate').value = '';
+    }
+});
+
 addTaskConfirmBtn.addEventListener('click', async () => {
     const text = taskNameInput.value.trim();
-    const startDate = document.getElementById('taskStartDate').value || null;
-    const dueDate = document.getElementById('taskDueDate').value || null;
-    
+    const type = taskType.value;
     if (!text) {
         Swal.fire({ 
             icon: 'warning', 
             title: 'Texto vacío', 
-            text: 'Por favor, escribe una tarea.',
-            confirmButtonColor: '#10b981'
+            text: 'Por favor, escribe una descripción.',
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         return;
     }
-    
-    if (!dueDate) {
-        Swal.fire({ 
-            icon: 'warning', 
-            title: 'Fecha límite requerida', 
-            text: 'Por favor, selecciona una fecha límite.',
-            confirmButtonColor: '#10b981'
-        });
-        return;
+
+    const payload = { list_id: currentListId, text, type };
+
+    if (type === 'task') {
+        const dueDate = document.getElementById('taskDueDate').value;
+        if (!dueDate) {
+            Swal.fire({ 
+                icon: 'warning', 
+                title: 'Fecha límite requerida', 
+                text: 'Por favor, selecciona una fecha límite.',
+                confirmButtonColor: '#10b981',
+                scrollbarPadding: false
+            });
+            return;
+        }
+        payload.due_date = dueDate;
+        payload.start_date = document.getElementById('taskStartDate').value || null;
     }
-    
-    if (!currentListId) return;
-    
+
     try {
-        const payload = { list_id: currentListId, text };
-        if (startDate) payload.start_date = startDate;
-        if (dueDate) payload.due_date = dueDate;
-        
         await apiRequest(`${API_BASE}/tasks.php`, { 
             method: 'POST', 
             body: JSON.stringify(payload) 
         });
-        
         loadTasks(currentListId);
         newTaskModal.style.display = 'none';
         Swal.fire({ 
             icon: 'success', 
-            title: '¡Tarea añadida!', 
+            title: '¡Elemento añadido!', 
             timer: 1500, 
             showConfirmButton: false,
             toast: true,
-            position: 'top-end'
+            position: 'top-end',
+            scrollbarPadding: false
         });
     } catch (err) {
         Swal.fire({ 
             icon: 'error', 
-            title: 'Error al crear tarea', 
+            title: 'Error al crear', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 });
@@ -617,7 +730,7 @@ addTaskConfirmBtn.addEventListener('click', async () => {
 cancelTaskBtn.addEventListener('click', () => newTaskModal.style.display = 'none');
 closeNewTaskModal.addEventListener('click', () => newTaskModal.style.display = 'none');
 
-// --- Crear nueva lista ---
+// --- Resto de funciones (crear lista, ajustes, etc.) ---
 newListBtn.addEventListener('click', () => {
     listNameInput.value = '';
     hasSublistsCheckbox.checked = false;
@@ -628,23 +741,21 @@ newListBtn.addEventListener('click', () => {
 createBtn.addEventListener('click', async () => {
     const name = listNameInput.value.trim();
     const hasSublists = hasSublistsCheckbox.checked ? 1 : 0;
-    
     if (!name) {
         Swal.fire({ 
             icon: 'warning', 
             title: 'Nombre vacío', 
             text: 'Por favor, escribe un nombre para la lista.',
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         return;
     }
-    
     try {
         await apiRequest(`${API_BASE}/lists.php`, {
             method: 'POST',
             body: JSON.stringify({ name, has_sublists: hasSublists })
         });
-        
         await loadLists();
         modal.style.display = 'none';
         Swal.fire({ 
@@ -654,14 +765,16 @@ createBtn.addEventListener('click', async () => {
             timer: 1800, 
             showConfirmButton: false,
             toast: true,
-            position: 'top-end'
+            position: 'top-end',
+            scrollbarPadding: false
         });
     } catch (err) {
         Swal.fire({ 
             icon: 'error', 
             title: 'Error al crear lista', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 });
@@ -669,7 +782,6 @@ createBtn.addEventListener('click', async () => {
 cancelBtn.addEventListener('click', () => modal.style.display = 'none');
 closeNewListModal.addEventListener('click', () => modal.style.display = 'none');
 
-// --- Editar lista ---
 editListOption.addEventListener('click', () => {
     const list = lists.find(l => l.id === editingListId);
     if (list) {
@@ -683,15 +795,15 @@ editListOption.addEventListener('click', () => {
 saveEditListBtn.addEventListener('click', async () => {
     const newName = editListInput.value.trim();
     if (!newName) {
-        Swal.fire({ 
-            icon: 'warning', 
-            title: 'Nombre vacío', 
+        Swal.fire({
+            icon: 'warning',
+            title: 'Nombre vacío',
             text: 'El nombre no puede estar vacío.',
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         return;
     }
-    
     try {
         await apiRequest(`${API_BASE}/lists.php`, {
             method: 'PUT',
@@ -705,14 +817,16 @@ saveEditListBtn.addEventListener('click', async () => {
             timer: 1500, 
             showConfirmButton: false,
             toast: true,
-            position: 'top-end'
+            position: 'top-end',
+            scrollbarPadding: false
         });
     } catch (err) {
         Swal.fire({ 
             icon: 'error', 
             title: 'Error al guardar', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
 });
@@ -720,38 +834,36 @@ saveEditListBtn.addEventListener('click', async () => {
 cancelEditListBtn.addEventListener('click', () => editListModal.style.display = 'none');
 closeEditListModal.addEventListener('click', () => editListModal.style.display = 'none');
 
-// --- Eliminar lista ---
 deleteListOption.addEventListener('click', async () => {
     if (lists.length <= 1) {
-        Swal.fire({ 
-            icon: 'info', 
-            title: 'Atención', 
+        Swal.fire({
+            icon: 'info',
+            title: 'Atención',
             text: 'No puedes eliminar la única lista.',
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
         contextMenu.style.display = 'none';
         return;
     }
-    
     Swal.fire({
         title: '¿Eliminar lista?',
-        html: `Se eliminarán <b>esta lista y todas sus tareas</b>.`,
+        html: `Se eliminarán <b>esta lista y todos sus elementos</b>.`,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Sí, eliminar',
         cancelButtonText: 'Cancelar',
         reverseButtons: true,
         confirmButtonColor: '#ef4444',
-        cancelButtonColor: '#64748b'
+        cancelButtonColor: '#64748b',
+        scrollbarPadding: false
     }).then(async (result) => {
         if (result.isConfirmed) {
             try {
                 await apiRequest(`${API_BASE}/lists.php?id=${editingListId}`, { method: 'DELETE' });
-                
                 if (currentListId === editingListId) {
                     currentListId = lists.find(l => l.id !== editingListId)?.id || lists[0]?.id;
                 }
-                
                 await loadLists();
                 Swal.fire({ 
                     icon: 'success', 
@@ -759,37 +871,31 @@ deleteListOption.addEventListener('click', async () => {
                     timer: 1500, 
                     showConfirmButton: false,
                     toast: true,
-                    position: 'top-end'
+                    position: 'top-end',
+                    scrollbarPadding: false
                 });
             } catch (err) {
                 Swal.fire({ 
                     icon: 'error', 
                     title: 'Error al eliminar', 
                     text: err.message,
-                    confirmButtonColor: '#10b981'
+                    confirmButtonColor: '#10b981',
+                    scrollbarPadding: false
                 });
             }
         }
     });
-    
     contextMenu.style.display = 'none';
 });
 
-// --- Mostrar menú contextual ---
 function showContextMenu(listId, x, y) {
     editingListId = listId;
     contextMenu.style.display = 'block';
     contextMenu.style.left = `${x}px`;
     contextMenu.style.top = `${y}px`;
-    
-    // Asegurar que el menú no se salga de la pantalla
     const rect = contextMenu.getBoundingClientRect();
-    if (rect.right > window.innerWidth) {
-        contextMenu.style.left = `${x - rect.width}px`;
-    }
-    if (rect.bottom > window.innerHeight) {
-        contextMenu.style.top = `${y - rect.height}px`;
-    }
+    if (rect.right > window.innerWidth) contextMenu.style.left = `${x - rect.width}px`;
+    if (rect.bottom > window.innerHeight) contextMenu.style.top = `${y - rect.height}px`;
 }
 
 document.addEventListener('click', (e) => {
@@ -798,35 +904,54 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// --- Alternar sidebar ---
+// --- Alternar sidebar en móviles ---
 menuIcon.addEventListener('click', () => {
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebarCollapsed) {
-        sidebar.classList.remove('collapsed');
-        sidebarCollapsed = false;
-    } else {
-        sidebar.classList.add('collapsed');
-        sidebarCollapsed = true;
+    document.querySelector('.sidebar').classList.add('active');
+});
+
+sidebarOverlay.addEventListener('click', () => {
+    document.querySelector('.sidebar').classList.remove('active');
+});
+
+// Cerrar sidebar al hacer clic fuera en móviles
+document.addEventListener('click', (e) => {
+    if (window.innerWidth <= 768) {
+        const sidebar = document.querySelector('.sidebar');
+        const isClickInsideSidebar = sidebar.contains(e.target);
+        const isClickOnMenuIcon = menuIcon.contains(e.target);
+        
+        if (!isClickInsideSidebar && !isClickOnMenuIcon && sidebar.classList.contains('active')) {
+            sidebar.classList.remove('active');
+        }
     }
 });
 
-// --- Búsqueda en tiempo real ---
+// Cerrar sidebar al cambiar de tamaño a desktop
+window.addEventListener('resize', () => {
+    if (window.innerWidth > 768) {
+        document.querySelector('.sidebar').classList.remove('active');
+    }
+});
+
 let searchTimeout;
 searchInput.addEventListener('input', () => {
     clearTimeout(searchTimeout);
-    searchTimeout = setTimeout(() => {
-        loadTasks(currentListId);
-    }, 300);
+    searchTimeout = setTimeout(() => loadTasks(currentListId), 300);
 });
 
 // === AJUSTES ===
 const settingsIcon = document.querySelector('.settings-icon');
 const backgroundImages = [
-    'https://images.unsplash.com/photo-1503676242031-7397a3c4b594?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
-    'https://images.unsplash.com/photo-1470770903676-69b9820d348e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
-    'https://images.unsplash.com/photo-1550745165-9bc0b252726f?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
-    'https://images.unsplash.com/photo-1477346611705-65d1883cee1e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80',
-    'https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80'
+    "images/bg1.jpg",
+    "images/bg2.jpg",
+    "images/bg3.jpg",
+    "images/bg4.jpg",
+    "images/bg5.jpg",
+    "images/bg6.jpg",
+    "images/bg7.jpg",
+    "images/bg8.jpg",
+    "images/bg9.jpg",
+    "images/bg10.jpg"
 ];
 
 let selectedBackground = null;
@@ -834,43 +959,33 @@ let selectedFont = null;
 
 function initSettingsModal() {
     backgroundOptions.innerHTML = '';
-    
     backgroundImages.forEach((bg, index) => {
         const preview = document.createElement('div');
         preview.className = 'background-preview';
         preview.style.backgroundImage = `url('${bg}')`;
         preview.dataset.index = index;
-        
         if (selectedBackground === bg || (!selectedBackground && index === 0)) {
             preview.classList.add('selected');
         }
-        
         preview.addEventListener('click', () => {
             document.querySelectorAll('.background-preview').forEach(el => el.classList.remove('selected'));
             preview.classList.add('selected');
             selectedBackground = bg;
         });
-        
         backgroundOptions.appendChild(preview);
     });
-    
     loadSavedSettings();
 }
 
 function loadSavedSettings() {
     const savedBg = localStorage.getItem('appBackground');
     const savedFont = localStorage.getItem('appFontFamily');
-    
     if (savedBg) {
         selectedBackground = savedBg;
         document.body.style.backgroundImage = `url('${savedBg}')`;
-        
-        const preview = Array.from(backgroundOptions.children).find(p => 
-            p.style.backgroundImage.includes(savedBg)
-        );
+        const preview = Array.from(backgroundOptions.children).find(p => p.style.backgroundImage.includes(savedBg));
         if (preview) preview.classList.add('selected');
     }
-    
     if (savedFont) {
         document.body.style.fontFamily = savedFont;
         fontSelect.value = savedFont;
@@ -889,13 +1004,10 @@ closeSettingsModal.addEventListener('click', () => settingsModal.style.display =
 saveSettingsBtn.addEventListener('click', () => {
     const bgToSave = selectedBackground || backgroundImages[0];
     const fontToSave = fontSelect.value;
-    
     localStorage.setItem('appBackground', bgToSave);
     localStorage.setItem('appFontFamily', fontToSave);
-    
     document.body.style.backgroundImage = `url('${bgToSave}')`;
     document.body.style.fontFamily = fontToSave;
-    
     settingsModal.style.display = 'none';
     Swal.fire({ 
         icon: 'success', 
@@ -903,7 +1015,8 @@ saveSettingsBtn.addEventListener('click', () => {
         timer: 1500, 
         showConfirmButton: false,
         toast: true,
-        position: 'top-end'
+        position: 'top-end',
+        scrollbarPadding: false
     });
 });
 
@@ -911,7 +1024,6 @@ saveSettingsBtn.addEventListener('click', () => {
 async function initApp() {
     try {
         await loadLists();
-        
         if (lists.length === 0) {
             taskList.innerHTML = '<li style="text-align:center; padding:40px 20px; color:#94a3b8; font-size:1.1rem;">No hay listas. Crea una nueva para empezar.</li>';
             mainHeader.textContent = 'TaskMaster Pro';
@@ -923,13 +1035,11 @@ async function initApp() {
             icon: 'error', 
             title: 'Error al iniciar la app', 
             text: err.message,
-            confirmButtonColor: '#10b981'
+            confirmButtonColor: '#10b981',
+            scrollbarPadding: false
         });
     }
-    
     loadSavedSettings();
-    
-    // Cerrar modales con Escape
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
             modal.style.display = 'none';
@@ -942,5 +1052,4 @@ async function initApp() {
     });
 }
 
-// Iniciar aplicación
 window.addEventListener('DOMContentLoaded', initApp);

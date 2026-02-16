@@ -1,7 +1,6 @@
 <?php
 define('DB_ACCESS', true);
 require_once 'db.php';
-
 header('Content-Type: application/json');
 header('Access-Control-Allow-Origin: http://localhost');
 header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE');
@@ -18,7 +17,8 @@ try {
                 echo json_encode(['error' => 'list_id requerido']);
                 exit();
             }
-            $stmt = $pdo->prepare("SELECT id, text, completed, priority, start_date, due_date FROM tasks WHERE list_id = ? ORDER BY created_at DESC");
+            // 👇 AHORA INCLUYE 'type'
+            $stmt = $pdo->prepare("SELECT id, text, completed, priority, start_date, due_date, type FROM tasks WHERE list_id = ? ORDER BY created_at DESC");
             $stmt->execute([$_GET['list_id']]);
             echo json_encode($stmt->fetchAll());
             break;
@@ -35,8 +35,24 @@ try {
             $start_date = isset($input['start_date']) ? $input['start_date'] : null;
             $due_date = isset($input['due_date']) ? $input['due_date'] : null;
 
-            $stmt = $pdo->prepare("INSERT INTO tasks (list_id, text, completed, priority, start_date, due_date) VALUES (?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$input['list_id'], trim($input['text']), $completed, $priority, $start_date, $due_date]);
+            // 👇 DETERMINAR TIPO AUTOMÁTICAMENTE SI NO SE ENVÍA
+            $type = 'item'; // por defecto
+            if (isset($input['type']) && in_array($input['type'], ['task', 'item'])) {
+                $type = $input['type'];
+            } elseif ($start_date || $due_date) {
+                $type = 'task'; // si hay fechas, es tarea
+            }
+
+            $stmt = $pdo->prepare("INSERT INTO tasks (list_id, text, completed, priority, start_date, due_date, type) VALUES (?, ?, ?, ?, ?, ?, ?)");
+            $stmt->execute([
+                $input['list_id'],
+                trim($input['text']),
+                $completed,
+                $priority,
+                $start_date,
+                $due_date,
+                $type
+            ]);
 
             echo json_encode([
                 'id' => $pdo->lastInsertId(),
@@ -44,7 +60,8 @@ try {
                 'completed' => $completed,
                 'priority' => $priority,
                 'start_date' => $start_date,
-                'due_date' => $due_date
+                'due_date' => $due_date,
+                'type' => $type
             ]);
             break;
 
@@ -62,15 +79,26 @@ try {
                 $updates[] = "completed = ?";
                 $params[] = (int)$input['completed'];
             }
-
             if (isset($input['text'])) {
                 $updates[] = "text = ?";
                 $params[] = trim($input['text']);
             }
-
             if (isset($input['priority']) && in_array((int)$input['priority'], [1,2,3])) {
                 $updates[] = "priority = ?";
                 $params[] = (int)$input['priority'];
+            }
+            if (isset($input['start_date'])) {
+                $updates[] = "start_date = ?";
+                $params[] = $input['start_date'] ?: null;
+            }
+            if (isset($input['due_date'])) {
+                $updates[] = "due_date = ?";
+                $params[] = $input['due_date'] ?: null;
+            }
+            // 👇 NUEVO: soporte para type
+            if (isset($input['type']) && in_array($input['type'], ['task', 'item'])) {
+                $updates[] = "type = ?";
+                $params[] = $input['type'];
             }
 
             if (empty($updates)) {
@@ -81,7 +109,6 @@ try {
 
             $sql = "UPDATE tasks SET " . implode(', ', $updates) . " WHERE id = ?";
             $params[] = $input['id'];
-
             $stmt = $pdo->prepare($sql);
             $stmt->execute($params);
 
